@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>중2 역사 신항로 개척과 아메리카 인구 붕괴 시뮬레이터</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #1a1512; /* Dark historical theme background */
+            color: #f3efe0;
+        }
+        .historical-font {
+            font-family: 'Cinzel', 'Noto Sans KR', serif;
+        }
+        /* Custom track styling for historical aesthetics */
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #d4af37; /* Gold color */
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(212, 175, 55, 0.7);
+            border: 2px solid #1a1512;
+            transition: transform 0.1s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:active {
+            transform: scale(1.3);
+        }
+        .card-wood {
+            background-color: #261f1a;
+            border: 1px solid #3d3128;
+        }
+        .accent-border {
+            border-color: #8c6d48;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col pb-12">
+
+    <header class="bg-gradient-to-r from-amber-950 via-amber-900 to-amber-950 border-b-4 border-amber-600 text-amber-50 shadow-2xl py-6 px-8 mb-6">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <span class="bg-amber-600 text-amber-950 text-xs font-black px-3 py-1 rounded-full uppercase tracking-wider">중2 역사 교과 연계 • 신항로 개척과 세계의 변화</span>
+                <h1 class="text-2xl md:text-3xl font-extrabold mt-1 tracking-tight historical-font">아메리카 인구 대붕괴 시뮬레이터</h1>
+                <p class="text-amber-200 text-sm mt-1">유럽인의 진출로 벌어진 급격한 인구 변동과 문명의 명암을 입체적으로 탐구해 보세요.</p>
+            </div>
+            <!-- Interactive Sound & Control Options -->
+            <div class="flex items-center gap-3">
+                <button onclick="toggleSound()" id="soundBtn" class="flex items-center gap-2 bg-amber-800 hover:bg-amber-700 text-amber-100 px-4 py-2 rounded-lg text-sm font-semibold transition border border-amber-600 shadow-md">
+                    <span id="soundIcon">🔊</span> 효과음 켜짐
+                </button>
+                <button onclick="resetSimulation()" class="bg-amber-500 text-amber-950 hover:bg-amber-400 px-4 py-2 rounded-lg text-sm font-bold transition shadow-md">
+                    시뮬레이션 초기화
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 md:px-8 w-full grid grid-cols-1 lg:grid-cols-12 gap-6 flex-grow">
+        
+        <!-- Left Column: Controls (Timeline & Parameters) -->
+        <section class="lg:col-span-4 flex flex-col gap-6">
+            
+            <!-- Timeline Card -->
+            <div class="card-wood rounded-2xl p-6 shadow-xl">
+                <h2 class="text-lg font-bold text-amber-400 border-b border-amber-800 pb-3 mb-5 flex items-center gap-2">
+                    <span>⏳</span> 역사 타임라인 선택
+                </h2>
+                
+                <div class="mb-6">
+                    <div class="flex justify-between items-center mb-3">
+                        <span class="text-xs text-amber-300">연도별 탐색 (1492-1600)</span>
+                        <span id="timelineYear" class="text-2xl font-black text-amber-400 historical-font">1492년</span>
+                    </div>
+                    
+                    <input type="range" id="yearSlider" min="1492" max="1600" step="1" value="1492" class="w-full h-2 bg-amber-950 rounded-lg appearance-none cursor-pointer accent-amber-500">
+                    
+                    <div class="flex justify-between text-[11px] text-amber-300/80 mt-2 font-medium">
+                        <span class="cursor-pointer hover:text-amber-200" onclick="setYear(1492)">1492년<br>(콜럼버스 도달)</span>
+                        <span class="cursor-pointer hover:text-amber-200 text-center" onclick="setYear(1521)">1521년<br>(아스테카 멸망)</span>
+                        <span class="cursor-pointer hover:text-amber-200 text-center" onclick="setYear(1545)">1545년<br>(포토시 은광 개발)</span>
+                        <span class="cursor-pointer hover:text-amber-200 text-right" onclick="setYear(1600)">1600년<br>(대붕괴 극점)</span>
+                    </div>
+                </div>
+
+                <!-- Simulation Mode Toggle -->
+                <div class="bg-amber-950/40 border border-amber-900 rounded-xl p-3 flex justify-between items-center gap-2">
+                    <div>
+                        <h4 class="text-xs font-bold text-amber-200">체험 모드 설정</h4>
+                        <p class="text-[10px] text-amber-400/70">가상 역사 모드에서는 하단 슬라이더 조작이 활성화됩니다.</p>
+                    </div>
+                    <div class="flex bg-amber-900/60 p-1 rounded-lg">
+                        <button id="modeHist" onclick="setSimMode('historical')" class="px-2.5 py-1 text-xs font-bold rounded-md bg-amber-500 text-amber-950 transition">역사 사실</button>
+                        <button id="modeSandbox" onclick="setSimMode('sandbox')" class="px-2.5 py-1 text-xs font-bold rounded-md text-amber-300 transition hover:text-amber-100">가상 역사</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-wood rounded-2xl p-6 shadow-xl">
+                <h2 class="text-lg font-bold text-amber-400 border-b border-amber-800 pb-3 mb-5 flex items-center gap-2">
+                    <span>☠️</span> 원주민 인구 감소 요인 조절
+                </h2>
+                
+                <!-- Factor 1: Epidemic (전염병) -->
+                <div class="mb-5">
+                    <div class="flex justify-between items-center mb-1">
+                        <label for="epidemicSlider" class="text-xs font-bold text-amber-100 flex items-center gap-1.5">
+                            🦠 천연두 및 치명적 전염병 전파율
+                        </label>
+                        <span id="epidemicVal" class="text-sm font-black text-rose-400">0%</span>
+                    </div>
+                    <input type="range" id="epidemicSlider" min="0" max="100" step="5" value="0" class="w-full h-1.5 bg-amber-950/60 rounded-lg appearance-none cursor-pointer disabled:opacity-40" disabled>
+                    <p class="text-[10px] text-amber-300/60 mt-1">유럽인들에게는 면역이 있었으나 원주민에게는 대재앙이 되었습니다.</p>
+                </div>
+
+                <!-- Factor 2: Forced Labor (강제 노동) -->
+                <div class="mb-5">
+                    <div class="flex justify-between items-center mb-1">
+                        <label for="laborSlider" class="text-xs font-bold text-amber-100 flex items-center gap-1.5">
+                            ⛏️ 은광 및 농장 가혹한 강제 노역
+                        </label>
+                        <span id="laborVal" class="text-sm font-black text-orange-400">0%</span>
+                    </div>
+                    <input type="range" id="laborSlider" min="0" max="100" step="5" value="0" class="w-full h-1.5 bg-amber-950/60 rounded-lg appearance-none cursor-pointer disabled:opacity-40" disabled>
+                    <p class="text-[10px] text-amber-300/60 mt-1">포토시 은광 및 사탕수수 대농장에서의 착취는 수명을 급감시켰습니다.</p>
+                </div>
+
+                <!-- Factor 3: Conquest & War (정복 및 학살) -->
+                <div class="mb-4">
+                    <div class="flex justify-between items-center mb-1">
+                        <label for="conquestSlider" class="text-xs font-bold text-amber-100 flex items-center gap-1.5">
+                            ⚔️ 유럽식 무기와 정복 전쟁 수위
+                        </label>
+                        <span id="conquestVal" class="text-sm font-black text-amber-500">0%</span>
+                    </div>
+                    <input type="range" id="conquestSlider" min="0" max="100" step="5" value="0" class="w-full h-1.5 bg-amber-950/60 rounded-lg appearance-none cursor-pointer disabled:opacity-40" disabled>
+                    <p class="text-[10px] text-amber-300/60 mt-1">철제 무기와 총포, 전마를 이용한 공격적인 침탈 과정에서 희생되었습니다.</p>
+                </div>
+            </div>
+
+            <div class="bg-amber-950 border border-amber-800 rounded-2xl p-6 shadow-xl text-amber-100">
+                <h3 class="text-md font-bold mb-2 flex items-center gap-2 text-amber-300">
+                    <span>💡</span> 역사 미니 퀴즈!
+                </h3>
+                <div id="quizContainer">
+                    <p id="quizQuestion" class="text-xs text-amber-100 mb-4 leading-relaxed font-semibold">Q1. 콜럼버스의 도달 이전 아메리카 대륙의 문명이 아닌 것은 무엇일까요?</p>
+                    <div class="flex flex-col gap-2">
+                        <button onclick="checkQuizAnswer(1)" class="w-full text-left bg-amber-900/40 hover:bg-amber-900/80 border border-amber-800 p-2.5 rounded-lg text-xs font-medium transition">A. 아스테카 문명 (멕시코 고원)</button>
+                        <button onclick="checkQuizAnswer(2)" class="w-full text-left bg-amber-900/40 hover:bg-amber-900/80 border border-amber-800 p-2.5 rounded-lg text-xs font-medium transition">B. 인카 제국 (안데스 산맥)</button>
+                        <button onclick="checkQuizAnswer(3)" class="w-full text-left bg-amber-900/40 hover:bg-amber-900/80 border border-amber-800 p-2.5 rounded-lg text-xs font-medium transition">C. 메소포타미아 문명 (유프라테스강)</button>
+                    </div>
+                </div>
+                <div id="quizFeedback" class="hidden mt-3 p-3 bg-amber-900/50 rounded-lg text-xs"></div>
+            </div>
+        </section>
+
+        <section class="lg:col-span-5 flex flex-col gap-6">
+            <div class="card-wood rounded-2xl p-6 shadow-xl flex-grow flex flex-col min-h-[460px]">
+                <div class="flex justify-between items-center border-b border-amber-800 pb-3 mb-4">
+                    <h2 class="text-lg font-bold text-amber-400 flex items-center gap-2">
+                        <span>📊</span> 아메리카 인구 변동 상황판
+                    </h2>
+                    <span id="visualStatusBadge" class="bg-green-950 text-green-300 border border-green-800 text-[11px] font-bold px-2.5 py-1 rounded-full">평화로운 원주민 사회</span>
+                </div>
+
+                <!-- Demographic Trends Curve (SVG) -->
+                <div class="relative w-full h-[180px] bg-[#1a1512]/60 border border-amber-900/50 rounded-xl p-2 mb-4">
+                    <span class="absolute top-2 left-3 text-[10px] text-amber-300/60 font-bold">인구 변동 추이 (1492년 ~ 1600년)</span>
+                    <svg id="trendSvg" viewBox="0 0 450 140" class="w-full h-full">
+                        <!-- Chart content will be plotted dynamically -->
+                    </svg>
+                </div>
+
+                <!-- Core Demographic Grid Simulation -->
+                <h3 class="text-xs font-bold text-amber-300 mb-2 flex items-center justify-between">
+                    <span>👥 아메리카 대륙 인구 구성 모형 (비율 시각화)</span>
+                    <span class="text-[10px] text-amber-400/60">아이콘 1개 = 총 인구의 1%</span>
+                </h3>
+                
+                <div id="populationGrid" class="grid grid-cols-10 gap-1.5 bg-[#120f0d] p-4 rounded-xl border border-amber-950/80 flex-grow justify-items-center items-center">
+                    <!-- Dots will be dynamically generated here -->
+                </div>
+
+                <!-- Custom Map / Grid Legends -->
+                <div class="mt-4 grid grid-cols-4 gap-2 border-t border-amber-900/50 pt-4 text-[10px] font-bold">
+                    <div class="flex items-center gap-1.5 text-amber-400">
+                        <span class="w-3 h-3 rounded-full bg-amber-500 shadow-md"></span>
+                        <span>생존 원주민</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 text-sky-400">
+                        <span class="w-3 h-3 rounded-full bg-sky-500 shadow-md"></span>
+                        <span>유럽인 개척자</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 text-orange-400">
+                        <span class="w-3 h-3 rounded-full bg-orange-500 shadow-md"></span>
+                        <span>아프리카계 이주민</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 text-stone-600">
+                        <span class="w-3 h-3 rounded-full bg-stone-800 border border-stone-700"></span>
+                        <span>희생자 (인구 감소)</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="lg:col-span-3 flex flex-col gap-6">
+            
+            <!-- Statistics Panel -->
+            <div class="card-wood rounded-2xl p-6 shadow-xl">
+                <h2 class="text-base font-bold text-amber-400 border-b border-amber-800 pb-3 mb-4 flex items-center gap-2">
+                    <span>📈</span> 핵심 인구 통계 리포트
+                </h2>
+
+                <div class="space-y-4">
+                    <!-- Total Indigenous Population Indicator -->
+                    <div>
+                        <div class="flex justify-between items-center text-xs mb-1">
+                            <span class="font-bold text-amber-200">원주민 잔존 인구</span>
+                            <span id="indigPopTxt" class="font-black text-amber-400 text-sm">약 6,000만 명</span>
+                        </div>
+                        <div class="w-full bg-[#120f0d] h-2 rounded-full overflow-hidden border border-amber-950">
+                            <div id="barIndig" class="bg-amber-500 h-full rounded-full transition-all duration-300" style="width: 100%"></div>
+                        </div>
+                    </div>
+
+                    <!-- European settlers count -->
+                    <div>
+                        <div class="flex justify-between items-center text-xs mb-1">
+                            <span class="font-bold text-sky-300">유럽 유입 인구</span>
+                            <span id="euroPopTxt" class="font-black text-sky-400 text-sm">약 1만 명 미만</span>
+                        </div>
+                        <div class="w-full bg-[#120f0d] h-2 rounded-full overflow-hidden border border-amber-950">
+                            <div id="barEuro" class="bg-sky-500 h-full rounded-full transition-all duration-300" style="width: 0.1%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Forced African migration count -->
+                    <div>
+                        <div class="flex justify-between items-center text-xs mb-1">
+                            <span class="font-bold text-orange-300">아프리카계 강제 유입 인구</span>
+                            <span id="africanPopTxt" class="font-black text-orange-400 text-sm">0 명</span>
+                        </div>
+                        <div class="w-full bg-[#120f0d] h-2 rounded-full overflow-hidden border border-amber-950">
+                            <div id="barAfrican" class="bg-orange-500 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Demographic Impact / Historical Record -->
+            <div class="card-wood rounded-2xl p-6 shadow-xl flex-grow flex flex-col justify-between">
+                <div>
+                    <h2 class="text-base font-bold text-amber-400 border-b border-amber-800 pb-3 mb-3 flex items-center gap-2">
+                        <span>📜</span> 해당 연도의 역사적 기록
+                    </h2>
+                    
+                    <div class="bg-amber-950/20 p-4 rounded-xl border border-amber-900/30">
+                        <h3 id="histPeriodTitle" class="font-black text-sm text-amber-300 mb-1 leading-snug">신항로 개척 이전 (태고의 질서)</h3>
+                        <p id="histPeriodDesc" class="text-xs text-amber-200/90 leading-relaxed mt-2">
+                            콜럼버스가 아메리카에 도달하기 전, 아스테카와 인카 등 독자적이고 거대한 문명들이 번영하고 있었습니다. 추산 인구는 약 6,000만~8,000만 명에 육박했으며, 고도로 조직화된 농경 기술과 천문학, 복잡한 사회 질서를 갖추고 평화롭게 살아가고 있었습니다.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Quick Impact Indicator Cards -->
+                <div class="grid grid-cols-2 gap-3 mt-4">
+                    <div class="p-3 bg-[#120f0d] rounded-xl border border-amber-950">
+                        <span class="text-[10px] text-amber-400/60 block">전체 인구 대비 생존율</span>
+                        <span id="statSurvivalRate" class="text-lg font-black text-green-400">100.0%</span>
+                    </div>
+                    <div class="p-3 bg-[#120f0d] rounded-xl border border-amber-950">
+                        <span class="text-[10px] text-rose-400/60 block">총 인구 손실률</span>
+                        <span id="statDeathRate" class="text-lg font-black text-rose-500">0.0%</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <section class="max-w-7xl mx-auto px-4 md:px-8 w-full mt-8">
+        <div class="bg-[#1e1713] rounded-2xl p-6 md:p-8 shadow-2xl border border-amber-900/60 text-amber-50">
+            <h2 class="text-xl font-bold mb-6 flex items-center gap-2 border-b border-amber-800 pb-3 text-amber-400">
+                <span>🤔</span> 깊이 생각해보기 (중2 역사 교과 토론 주제)
+            </h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Question 1 -->
+                <div class="bg-[#2a2019]/60 p-5 rounded-xl border border-amber-900/40 flex flex-col justify-between">
+                    <div>
+                        <span class="bg-amber-600 text-amber-950 text-[10px] font-bold px-2 py-0.5 rounded-full mb-2 inline-block">질문 1. 보이지 않는 침략자, 전염병</span>
+                        <h3 class="font-bold text-base text-amber-100 mb-3 leading-relaxed">
+                            원주민에게 전염병(천연두, 홍역 등)이 유럽 제국의 정복 군대보다 훨씬 파괴적이었던 이유는 무엇일까요?
+                        </h3>
+                    </div>
+                    <div class="mt-4">
+                        <button onclick="toggleDiscussionAnswer(1)" class="text-xs text-amber-400 font-bold hover:text-amber-300 flex items-center gap-1">
+                            💡 교사용 토론 가이드 및 예시 답안 보기 <span id="discArrow1">▼</span>
+                        </button>
+                        <div id="discAns1" class="hidden mt-3 p-3 bg-amber-950/80 rounded-lg text-xs text-amber-200/90 leading-relaxed border-l-2 border-amber-500">
+                            <strong>[토론 가이드]</strong><br>
+                            - <strong>면역력의 부재:</strong> 아메리카 원주민은 수천 년간 구대륙과 지리적으로 철저히 격리되어 천연두, 독감 등 구대륙 바이러스에 대한 생물학적 면역력이 전혀 없었습니다.<br>
+                            - <strong>사회 시스템 붕괴:</strong> 마을 전체의 원주민이 동시다발적으로 쓰러지며 농업 생산, 식수 공급, 치료 체계가 마비되어 2차 기근이 대량 사망을 촉진했습니다.<br>
+                            - <strong>심리적 타격:</strong> 유럽 침략자들은 병에 걸리지 않고 원주민만 속수무책으로 죽어가자, 정복자들의 신이 자신들을 돕는다는 영적 공포심과 패배주의를 심어주는 요인이 되었습니다.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Question 2 -->
+                <div class="bg-[#2a2019]/60 p-5 rounded-xl border border-amber-900/40 flex flex-col justify-between">
+                    <div>
+                        <span class="bg-orange-600 text-amber-950 text-[10px] font-bold px-2 py-0.5 rounded-full mb-2 inline-block">질문 2. 대서양 삼각 무역의 그늘</span>
+                        <h3 class="font-bold text-base text-amber-100 mb-3 leading-relaxed">
+                            아메리카 원주민의 극심한 인구 대붕괴가 멀리 떨어진 아프리카 대륙의 흑인 노예 강제 이주와 어떤 연관을 가지고 있을까요?
+                        </h3>
+                    </div>
+                    <div class="mt-4">
+                        <button onclick="toggleDiscussionAnswer(2)" class="text-xs text-orange-400 font-bold hover:text-orange-300 flex items-center gap-1">
+                            💡 교사용 토론 가이드 및 예시 답안 보기 <span id="discArrow2">▼</span>
+                        </button>
+                        <div id="discAns2" class="hidden mt-3 p-3 bg-amber-950/80 rounded-lg text-xs text-amber-200/90 leading-relaxed border-l-2 border-orange-500">
+                            <strong>[토론 가이드]</strong><br>
+                            - <strong>심각한 노동력 부족:</strong> 포토시 은광, 브라질의 사탕수수 및 담배 대농장(플랜테이션)을 유지하려면 엄청난 노동력이 시급히 필요했으나 원주민 대부분이 절멸해버렸습니다.<br>
+                            - <strong>아프리카 노예 사냥의 시작:</strong> 유럽 상인들은 원주민을 대체하기 위해 아프리카 서부 지역의 노예를 강제 사냥/매매하여 아메리카로 밀어 넣었습니다.<br>
+                            - <strong>대서양 삼각 무역망 형성:</strong> 유럽의 공산품(총기, 의류)이 아프리카로 가고, 아프리카의 인간 노예가 아메리카로 끌려오며, 아메리카의 금, 은, 설탕이 유럽으로 돌아가는 참혹한 무역망이 전 세계적으로 고착화되었습니다.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        // Core simulation variables
+        let year = 1492;
+        let mode = 'historical'; // 'historical' or 'sandbox'
+        let isSoundEnabled = true;
+
+        // Interactive factors
+        let epidemicRate = 0;
+        let laborRate = 0;
+        let conquestRate = 0;
+
+        // Custom Sound Generator using Web Audio API
+        let audioCtx = null;
+        function playTone(freq, type, duration) {
+            if (!isSoundEnabled) return;
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                let osc = audioCtx.createOscillator();
+                let gain = audioCtx.createGain();
+                
+                osc.type = type || 'sine';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                
+                gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {
+                console.log("Audio play error:", e);
+            }
+        }
+
+        // Sound settings toggle
+        function toggleSound() {
+            isSoundEnabled = !isSoundEnabled;
+            const btn = document.getElementById('soundBtn');
+            if (isSoundEnabled) {
+                btn.className = "flex items-center gap-2 bg-amber-800 hover:bg-amber-700 text-amber-100 px-4 py-2 rounded-lg text-sm font-semibold transition border border-amber-600 shadow-md";
+                btn.innerHTML = `<span>🔊</span> 효과음 켜짐`;
+                playTone(523.25, 'sine', 0.15); // C5
+            } else {
+                btn.className = "flex items-center gap-2 bg-stone-800 hover:bg-stone-700 text-stone-300 px-4 py-2 rounded-lg text-sm font-semibold transition border border-stone-600";
+                btn.innerHTML = `<span>🔇</span> 효과음 꺼짐`;
+            }
+        }
+
+        // Toggle Discussion Answers
+        function toggleDiscussionAnswer(index) {
+            const container = document.getElementById(`discAns${index}`);
+            const arrow = document.getElementById(`discArrow${index}`);
+            if (container.classList.contains('hidden')) {
+                container.classList.remove('hidden');
+                arrow.textContent = '▲';
+                playTone(659.25, 'sine', 0.1); // E5
+            } else {
+                container.classList.add('hidden');
+                arrow.textContent = '▼';
+                playTone(523.25, 'sine', 0.08); // C5
+            }
+        }
+
+        // Initialize state mappings
+        function setSimMode(newMode) {
+            mode = newMode;
+            const btnHist = document.getElementById('modeHist');
+            const btnSandbox = document.getElementById('modeSandbox');
+            const epidemicSl = document.getElementById('epidemicSlider');
+            const laborSl = document.getElementById('laborSlider');
+            const conquestSl = document.getElementById('conquestSlider');
+
+            if (mode === 'historical') {
+                btnHist.className = "px-2.5 py-1 text-xs font-bold rounded-md bg-amber-500 text-amber-950 transition";
+                btnSandbox.className = "px-2.5 py-1 text-xs font-bold rounded-md text-amber-300 transition hover:text-amber-100";
+                epidemicSl.disabled = true;
+                laborSl.disabled = true;
+                conquestSl.disabled = true;
+                playTone(493.88, 'sine', 0.1); // B4
+                updateSimulationFromYear();
+            } else {
+                btnSandbox.className = "px-2.5 py-1 text-xs font-bold rounded-md bg-amber-500 text-amber-950 transition";
+                btnHist.className = "px-2.5 py-1 text-xs font-bold rounded-md text-amber-300 transition hover:text-amber-100";
+                epidemicSl.disabled = false;
+                laborSl.disabled = false;
+                conquestSl.disabled = false;
+                playTone(587.33, 'sine', 0.1); // D5
+            }
+        }
+
+        function setYear(targetYear) {
+            document.getElementById('yearSlider').value = targetYear;
+            updateSimulationFromYear();
+            playTone(300 + (targetYear - 1492) * 2, 'sine', 0.1);
+        }
+
+        function resetSimulation() {
+            document.getElementById('yearSlider').value = 1492;
+            setSimMode('historical');
+            playTone(440, 'triangle', 0.2);
+            updateSimulationFromYear();
+        }
+
+        // Fetch cumulative effects historically based on curve mappings
+        function getHistoricalValuesForYear(y) {
+            let res = { epidemic: 0, labor: 0, conquest: 0 };
+            
+            if (y <= 1492) {
+                res.epidemic = 0; res.labor = 0; res.conquest = 0;
+            } else if (y <= 1520) {
+                // Initial shock phase
+                let p = (y - 1492) / (1520 - 1492);
+                res.epidemic = Math.round(p * 50); // Fast initial disease spread
+                res.labor = Math.round(p * 15);
+                res.conquest = Math.round(p * 60); // High early combat deaths
+            } else if (y <= 1550) {
+                // Rapid exploitation phase
+                let p = (y - 1520) / (1550 - 1520);
+                res.epidemic = Math.round(50 + p * 35); // Reaches 85%
+                res.labor = Math.round(15 + p * 60); // Labor leaps
+                res.conquest = Math.round(60 + p * 25);
+            } else {
+                // Climax of collapse
+                let p = (y - 1550) / (1600 - 1550);
+                res.epidemic = Math.round(85 + p * 10); // Climax to 95%
+                res.labor = Math.round(75 + p * 15);
+                res.conquest = Math.round(85 + p * 10);
+            }
+            return res;
+        }
+
+        function updateSimulationFromYear() {
+            year = parseInt(document.getElementById('yearSlider').value);
+            document.getElementById('timelineYear').textContent = `${year}년`;
+
+            if (mode === 'historical') {
+                const hVals = getHistoricalValuesForYear(year);
+                epidemicRate = hVals.epidemic;
+                laborRate = hVals.labor;
+                conquestRate = hVals.conquest;
+
+                document.getElementById('epidemicSlider').value = epidemicRate;
+                document.getElementById('laborSlider').value = laborRate;
+                document.getElementById('conquestSlider').value = conquestRate;
+            } else {
+                epidemicRate = parseInt(document.getElementById('epidemicSlider').value);
+                laborRate = parseInt(document.getElementById('laborSlider').value);
+                conquestRate = parseInt(document.getElementById('conquestSlider').value);
+            }
+
+            document.getElementById('epidemicVal').textContent = `${epidemicRate}%`;
+            document.getElementById('laborVal').textContent = `${laborRate}%`;
+            document.getElementById('conquestVal').textContent = `${conquestRate}%`;
+
+            renderSimulation();
+        }
+
+        function renderSimulation() {
+            const startIndig = 60000000; // Base: 60 Million Native Americans
+            
+            // Calculate compound decline using realistic weighted scale
+            // Disease: massive weight (up to 80% loss), Labor: up to 15%, Conquest: up to 10%
+            let compoundDecline = (epidemicRate * 0.78) + (laborRate * 0.13) + (conquestRate * 0.09);
+            compoundDecline = Math.min(95, Math.max(0, compoundDecline)); // Cap collapse at 95% loss historically
+            
+            const currentIndig = Math.round(startIndig * (1 - (compoundDecline / 100)));
+            const survivalRate = 100 - compoundDecline;
+
+            // Compute relative settlers and slaves based on year of migration and active parameters
+            // European immigration starts small, rises gradually to hundreds of thousands
+            let currentEuro = 0;
+            let currentAfrican = 0;
+
+            if (year > 1492) {
+                let timeMult = (year - 1492) / (1600 - 1492);
+                currentEuro = Math.round(timeMult * 400000); // Europeans grow to 400k by 1600
+                
+                // African slavery starts peaking primarily as forced labor rate peaks
+                if (laborRate > 15) {
+                    currentAfrican = Math.round((laborRate / 100) * timeMult * 1200000); // slaves imported to replace labor
+                }
+            }
+
+            // Update statistics text displays
+            document.getElementById('indigPopTxt').textContent = currentIndig >= 1000000 
+                ? `약 ${(currentIndig / 10000).toFixed(0)}만 명` 
+                : `약 ${currentIndig.toLocaleString()} 명`;
+            
+            document.getElementById('euroPopTxt').textContent = currentEuro >= 10000 
+                ? `약 ${(currentEuro / 10000).toFixed(1)}만 명` 
+                : `약 ${currentEuro.toLocaleString()} 명`;
+
+            document.getElementById('africanPopTxt').textContent = currentAfrican >= 10000 
+                ? `약 ${(currentAfrican / 10000).toFixed(1)}만 명` 
+                : `약 ${currentAfrican.toLocaleString()} 명`;
+
+            // Adjust statistic bars
+            document.getElementById('barIndig').style.width = `${survivalRate}%`;
+            document.getElementById('barEuro').style.width = `${Math.min(100, (currentEuro / 1000000) * 100)}%`;
+            document.getElementById('barAfrican').style.width = `${Math.min(100, (currentAfrican / 2000000) * 100)}%`;
+
+            document.getElementById('statSurvivalRate').textContent = `${survivalRate.toFixed(1)}%`;
+            document.getElementById('statDeathRate').textContent = `${compoundDecline.toFixed(1)}%`;
+
+            // Update Period Texts and Badges
+            updateHistoricalTexts(year, compoundDecline);
+
+            // Redraw Grid Model
+            drawPopulationGrid(survivalRate, currentEuro, currentAfrican);
+
+            // Redraw Trend Curve SVG
+            drawTrendGraph(year);
+        }
+
+        function drawTrendGraph(currentYear) {
+            const svg = document.getElementById('trendSvg');
+            svg.innerHTML = ''; // Clear SVG
+
+            // Pre-calculate critical points for standard path
+            const width = 430;
+            const height = 110;
+            const padX = 25;
+            const padY = 15;
+
+            // Generate line coordinates based on standard decline path
+            let pts = [];
+            for (let y = 1492; y <= 1600; y += 4) {
+                let x = padX + ((y - 1492) / (1600 - 1492)) * (width - padX * 2);
+                let hVals = getHistoricalValuesForYear(y);
+                let dec = (hVals.epidemic * 0.78) + (hVals.labor * 0.13) + (hVals.conquest * 0.09);
+                dec = Math.min(95, Math.max(0, dec));
+                let pct = 100 - dec;
+                let yPos = padY + ((100 - pct) / 100) * (height - padY * 2);
+                pts.push({ x, y: yPos, yr: y });
+            }
+
+            // Draw line path
+            let pathD = `M ${pts[0].x} ${pts[0].y}`;
+            for (let i = 1; i < pts.length; i++) {
+                pathD += ` L ${pts[i].x} ${pts[i].y}`;
+            }
+
+            let pathEl = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            pathEl.setAttribute("d", pathD);
+            pathEl.setAttribute("fill", "none");
+            pathEl.setAttribute("stroke", "#d4af37");
+            pathEl.setAttribute("stroke-width", "2");
+            svg.appendChild(pathEl);
+
+            // Add background grid labels
+            let yearsLabel = [1492, 1520, 1550, 1600];
+            yearsLabel.forEach(y => {
+                let x = padX + ((y - 1492) / (1600 - 1492)) * (width - padX * 2);
+                let line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                line.setAttribute("x1", x);
+                line.setAttribute("y1", padY);
+                line.setAttribute("x2", x);
+                line.setAttribute("y2", height - padY);
+                line.setAttribute("stroke", "#3d3128");
+                line.setAttribute("stroke-dasharray", "2,2");
+                svg.appendChild(line);
+
+                let txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                txt.setAttribute("x", x);
+                txt.setAttribute("y", height - 3);
+                txt.setAttribute("font-size", "8px");
+                txt.setAttribute("fill", "#8c6d48");
+                txt.setAttribute("text-anchor", "middle");
+                txt.textContent = `${y}년`;
+                svg.appendChild(txt);
+            });
+
+            // Mark current position on trend line
+            let activeX = padX + ((currentYear - 1492) / (1600 - 1492)) * (width - padX * 2);
+            let activeY = padY + (100 - (100 - ((epidemicRate * 0.78) + (laborRate * 0.13) + (conquestRate * 0.09)))) / 100 * (height - padY * 2);
+            activeY = Math.min(height - padY, Math.max(padY, activeY));
+
+            let currentDot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            currentDot.setAttribute("cx", activeX);
+            currentDot.setAttribute("cy", activeY);
+            currentDot.setAttribute("r", "5");
+            currentDot.setAttribute("fill", "#ef4444");
+            currentDot.setAttribute("stroke", "#ffffff");
+            currentDot.setAttribute("stroke-width", "1.5");
+            svg.appendChild(currentDot);
+        }
+
+        function drawPopulationGrid(nativePct, settlersCount, slavesCount) {
+            const grid = document.getElementById('populationGrid');
+            grid.innerHTML = ''; // Reset Grid
+
+            // Compute dot proportions within 100 blocks
+            const nativeBlocks = Math.max(0, Math.round(nativePct));
+            
+            // Dynamically scale settlers and slaves into proportional grids
+            let totalImm = settlersCount + slavesCount;
+            let settlerBlocks = 0;
+            let slaveBlocks = 0;
+
+            if (totalImm > 0) {
+                // Dedicate a portion of the non-indigenous layout to settlers/slaves ratio
+                let freeBlocks = 100 - nativeBlocks;
+                let settRatio = settlersCount / totalImm;
+                settlerBlocks = Math.min(freeBlocks, Math.round(freeBlocks * settRatio * 0.4)); // Cap max visual space relative to actual ratios
+                slaveBlocks = Math.min(freeBlocks - settlerBlocks, Math.round(freeBlocks * (1 - settRatio) * 0.5));
+            }
+
+            const deadBlocks = 100 - nativeBlocks - settlerBlocks - slaveBlocks;
+
+            // Generate 100 dynamic grid cells with tactical tooltips
+            for (let i = 0; i < 100; i++) {
+                let type = 'dead';
+                let color = 'bg-stone-800 border border-stone-700';
+                let label = '사망/인구 손실 영역';
+
+                if (i < nativeBlocks) {
+                    type = 'native';
+                    color = 'bg-amber-500 shadow-lg shadow-amber-500/20';
+                    label = '원주민 영토 주민';
+                } else if (i < nativeBlocks + settlerBlocks) {
+                    type = 'settler';
+                    color = 'bg-sky-500 shadow-lg shadow-sky-500/20';
+                    label = '유럽 정복자/이주민';
+                } else if (i < nativeBlocks + settlerBlocks + slaveBlocks) {
+                    type = 'slave';
+                    color = 'bg-orange-500 shadow-lg shadow-orange-500/20';
+                    label = '아프리카 강제 이주 노예';
+                }
+
+                let dot = document.createElement('div');
+                dot.className = `w-4 h-4 rounded-full transition-all duration-300 ${color} cursor-help transform hover:scale-125`;
+                dot.title = label;
+                grid.appendChild(dot);
+            }
+        }
+
+        function updateHistoricalTexts(y, decline) {
+            const titleEl = document.getElementById('histPeriodTitle');
+            const descEl = document.getElementById('histPeriodDesc');
+            const badgeEl = document.getElementById('visualStatusBadge');
+
+            if (y <= 1492) {
+                titleEl.textContent = '신항로 개척 직전 (~1492)';
+                descEl.textContent = '콜럼버스가 아메리카에 도달하기 직전, 아스테카 문명과 인카 제국 등 찬란한 원주민 왕조들이 아메리카 전역에 번성하고 있었습니다. 고도로 정립된 거대 도시 테노치티틀란에는 당시 파리나 런던보다 많은 인구가 평화롭게 군집해 생업을 이어갔습니다.';
+                badgeEl.textContent = '🌳 태고의 번영기';
+                badgeEl.className = 'bg-green-950 text-green-300 border border-green-800 text-[11px] font-bold px-2.5 py-1 rounded-full';
+            } else if (y <= 1521) {
+                titleEl.textContent = '아스테카 제국의 정복과 충격 (1519~1521)';
+                descEl.textContent = '스페인의 코르테스가 이끄는 침략군이 아스테카 제국을 멸망시켰습니다. 유럽인의 대형 강선과 철제 무기, 화포에 의해 많은 원주민들이 정복 전투에서 스러져갔으며, 침략과 동시에 의도치 않게 침입한 천연두 바이러스가 급속도로 민가를 황폐화하기 시작했습니다.';
+                badgeEl.textContent = '⚔️ 정복과 초기 대혼란';
+                badgeEl.className = 'bg-amber-950 text-amber-300 border border-amber-800 text-[11px] font-bold px-2.5 py-1 rounded-full';
+            } else if (y <= 1550) {
+                titleEl.textContent = '식민지 개척과 은광 강제 노동 (1545~)';
+                descEl.textContent = '안데스 산맥에서 거대한 포토시 은광이 발견되자, 스페인 식민 당국은 "미타(Mita)"라는 강제 부역 제도를 시행하여 원주민들을 해발 4,000m의 극한 지대로 대거 끌고 가 은광 내 유독 가스 속에서 혹사시켰습니다. 동시에 면역이 아예 없던 전염병은 지속적으로 재차 창궐하여 전 주민의 70%가 자취를 감췄습니다.';
+                badgeEl.textContent = '⛏️ 극심한 자원 착취기';
+                badgeEl.className = 'bg-orange-950 text-orange-300 border border-orange-800 text-[11px] font-bold px-2.5 py-1 rounded-full';
+            } else {
+                titleEl.textContent = '대붕괴 완료와 아프리카 노예 무역의 비극 (~1600)';
+                descEl.textContent = '1600년대에 접어들며 원주민 인구는 당초의 5%~10% 수준인 수백만 명 수준으로 극적으로 쪼그라들었습니다. 일할 인구가 소멸하자 식민 개척 단체들은 사탕수수와 은 광산을 지키기 위해 대대적인 대서양 흑인 노예 사냥을 지시하여 아메리카에 강제로 편입시켰습니다. 이는 인종 구성을 완전히 바꾸는 시초가 됩니다.';
+                badgeEl.textContent = '💀 역사의 어두운 그림자';
+                badgeEl.className = 'bg-rose-950 text-rose-300 border border-rose-800 text-[11px] font-bold px-2.5 py-1 rounded-full';
+            }
+        }
+
+        let quizStep = 1;
+        const quizQuestions = [
+            {
+                q: "Q1. 콜럼버스의 도달 이전 아메리카 대륙의 문명이 아닌 것은 무엇일까요?",
+                a1: "A. 아스테카 문명 (멕시코 고원)",
+                a2: "B. 인카 제국 (안데스 산맥)",
+                a3: "C. 메소포타미아 문명 (유프라테스강)",
+                correct: 3,
+                explain: "정답입니다! 메소포타미아 문명은 아메리카 대륙이 아니라 서아시아 지역에서 고대에 번성했던 문명입니다."
+            },
+            {
+                q: "Q2. 유럽인들의 정복 군사력보다 사실상 몇 배 더 많은 대량의 아메리카 원주민 목숨을 앗아간 결정적인 무형의 원인은 무엇인가요?",
+                a1: "A. 은광의 부실 공사 사고",
+                a2: "B. 구대륙에서 들여온 천연두, 홍역 등의 전염병",
+                a3: "C. 아메리카 대륙에 발생한 극심한 대가뭄",
+                correct: 2,
+                explain: "정답입니다! 면역력이 없던 원주민들은 유럽인들이 옮긴 천연두, 홍역 등 감염병에 속수무책으로 쓰러졌으며, 이것이 최대 원인이었습니다."
+            },
+            {
+                q: "Q3. 아메리카 원주민의 노동력이 부족해지자 대농장과 은광의 대체 노동력을 확보하기 위해 유럽인들이 취한 비인도적 조치는 무엇일까요?",
+                a1: "A. 유럽 본토의 귀족들을 대거 파견하여 직접 광산 노동을 시켰다",
+                a2: "B. 아프리카 대륙에서 흑인들을 납치 및 거래하여 대규모 노예로 부렸다",
+                a3: "C. 아시아 상인들과 협정하여 정규 공장 고용 제도를 성사시켰다",
+                correct: 2,
+                explain: "정답입니다! 원주민들의 절멸로 수확 노동력이 마비되자, 참혹한 노예 무역을 통해 수백만 명 이상의 아프리카 흑인 노예들을 아메리카로 강제 끌고 왔습니다."
+            }
+        ];
+
+        function checkQuizAnswer(selected) {
+            const current = quizQuestions[quizStep - 1];
+            const feedback = document.getElementById('quizFeedback');
+            
+            feedback.classList.remove('hidden');
+            if (selected === current.correct) {
+                feedback.className = "mt-3 p-3 bg-green-900/60 text-green-200 border border-green-800 rounded-lg text-xs leading-relaxed";
+                feedback.innerHTML = `<strong>🎉 올바른 정답입니다!</strong><br>${current.explain}`;
+                playTone(523.25, 'sine', 0.1); 
+                setTimeout(() => playTone(659.25, 'sine', 0.15), 100);
+            } else {
+                feedback.className = "mt-3 p-3 bg-red-950/60 text-red-200 border border-red-900 rounded-lg text-xs leading-relaxed";
+                feedback.innerHTML = `<strong>❌ 오답입니다. 다시 도전해 보세요!</strong><br>해당 역사 사실을 다시 곰곰이 파악해 보세요.`;
+                playTone(293.66, 'sawtooth', 0.25);
+                return;
+            }
+
+            // Progress to next quiz step
+            setTimeout(() => {
+                quizStep++;
+                if (quizStep <= quizQuestions.length) {
+                    const nextQ = quizQuestions[quizStep - 1];
+                    document.getElementById('quizQuestion').textContent = nextQ.q;
+                    const buttons = document.querySelectorAll('#quizContainer button');
+                    buttons[0].textContent = nextQ.a1;
+                    buttons[1].textContent = nextQ.a2;
+                    buttons[2].textContent = nextQ.a3;
+                    feedback.classList.add('hidden');
+                } else {
+                    document.getElementById('quizContainer').innerHTML = `
+                        <div class="text-center py-4">
+                            <span class="text-3xl">🏆</span>
+                            <h4 class="font-bold text-sm mt-2 text-amber-300">역사 퀴즈 정복 완료!</h4>
+                            <p class="text-[11px] text-amber-100/70 mt-1">신항로 개척 전후의 인구 변화 역사를 완벽히 학습했습니다.</p>
+                            <button onclick="restartQuiz()" class="mt-4 bg-amber-500 hover:bg-amber-400 text-amber-950 font-bold px-4 py-2 rounded-lg text-xs transition">처음부터 다시 도전</button>
+                        </div>
+                    `;
+                    feedback.classList.add('hidden');
+                    playTone(523.25, 'sine', 0.1);
+                    setTimeout(() => playTone(659.25, 'sine', 0.1), 100);
+                    setTimeout(() => playTone(783.99, 'sine', 0.1), 200);
+                    setTimeout(() => playTone(1046.50, 'sine', 0.3), 300);
+                }
+            }, 3000);
+        }
+
+        function restartQuiz() {
+            quizStep = 1;
+            const container = document.getElementById('quizContainer');
+            container.innerHTML = `
+                <p id="quizQuestion" class="text-xs text-amber-100 mb-4 leading-relaxed font-semibold"></p>
+                <div class="flex flex-col gap-2">
+                    <button onclick="checkQuizAnswer(1)" class="w-full text-left bg-amber-900/40 hover:bg-amber-900/80 border border-amber-800 p-2.5 rounded-lg text-xs font-medium transition"></button>
+                    <button onclick="checkQuizAnswer(2)" class="w-full text-left bg-amber-900/40 hover:bg-amber-900/80 border border-amber-800 p-2.5 rounded-lg text-xs font-medium transition"></button>
+                    <button onclick="checkQuizAnswer(3)" class="w-full text-left bg-amber-900/40 hover:bg-amber-900/80 border border-amber-800 p-2.5 rounded-lg text-xs font-medium transition"></button>
+                </div>
+            `;
+            const firstQ = quizQuestions[0];
+            document.getElementById('quizQuestion').textContent = firstQ.q;
+            const buttons = container.querySelectorAll('button');
+            buttons[0].textContent = firstQ.a1;
+            buttons[1].textContent = firstQ.a2;
+            buttons[2].textContent = firstQ.a3;
+            document.getElementById('quizFeedback').classList.add('hidden');
+            playTone(392, 'sine', 0.15);
+        }
+
+        // Setup event listener binds
+        document.getElementById('yearSlider').addEventListener('input', updateSimulationFromYear);
+        document.getElementById('epidemicSlider').addEventListener('input', () => {
+            if (mode === 'sandbox') {
+                updateSimulationFromYear();
+                playTone(350 + parseInt(document.getElementById('epidemicSlider').value) * 3, 'sine', 0.05);
+            }
+        });
+        document.getElementById('laborSlider').addEventListener('input', () => {
+            if (mode === 'sandbox') {
+                updateSimulationFromYear();
+                playTone(400 + parseInt(document.getElementById('laborSlider').value) * 3, 'sine', 0.05);
+            }
+        });
+        document.getElementById('conquestSlider').addEventListener('input', () => {
+            if (mode === 'sandbox') {
+                updateSimulationFromYear();
+                playTone(450 + parseInt(document.getElementById('conquestSlider').value) * 3, 'sine', 0.05);
+            }
+        });
+
+        // Initialize view on load
+        window.onload = function() {
+            updateSimulationFromYear();
+        };
+    </script>
+</body>
+</html>
